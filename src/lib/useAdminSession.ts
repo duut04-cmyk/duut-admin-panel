@@ -3,7 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { AdminAccount } from "@/data/settingsTypes";
-import { submitAdminLogout } from "@/auth/adminLogin";
+import {
+  submitAdminLogout,
+  type AdminLogoutResult,
+} from "@/auth/adminLogin";
+import { adminApiFetch } from "@/lib/adminApiFetch";
+import {
+  SERVER_LOGOUT_UNCONFIRMED_CODE,
+  storeAdminLogoutWarning,
+} from "@/lib/auth/logoutWarning";
 import {
   clearAdminSessionCache,
   getInFlightAdminAccount,
@@ -36,7 +44,7 @@ async function fetchAdminAccount(options?: {
 
   const request = (async () => {
     try {
-      const response = await fetch("/api/auth/me", { cache: "no-store" });
+      const response = await adminApiFetch("/api/auth/me", { cache: "no-store" });
       const data = (await response.json().catch(() => ({}))) as {
         success?: boolean;
         data?: AdminAccount;
@@ -96,11 +104,27 @@ export function useAdminSession(options?: { redirectOnUnauthenticated?: boolean 
     }
   }, [options?.redirectOnUnauthenticated, router, state.status]);
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (): Promise<AdminLogoutResult> => {
     clearAdminSessionCache();
-    await submitAdminLogout();
+    let result: AdminLogoutResult;
+    try {
+      result = await submitAdminLogout();
+    } catch {
+      result = {
+        success: false,
+        code: SERVER_LOGOUT_UNCONFIRMED_CODE,
+        error:
+          "Server-side logout could not be confirmed. Your local session has been cleared.",
+      };
+    }
+    if (!result.success) {
+      // Local logout and redirect still complete, but carry a clear warning to
+      // the login page instead of claiming server-side revocation succeeded.
+      storeAdminLogoutWarning(result.error);
+    }
     setState({ status: "unauthenticated", account: null });
     router.replace("/login");
+    return result;
   }, [router]);
 
   return { ...state, reload, logout };

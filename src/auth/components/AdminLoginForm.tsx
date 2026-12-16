@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import Button from "@/common/components/Button";
 import Checkbox from "@/common/components/Checkbox";
+import { consumeAdminLogoutWarning } from "@/lib/auth/logoutWarning";
 import { submitAdminLogin } from "../adminLogin";
 import AdminForgotPasswordModal from "./AdminForgotPasswordModal";
 import AdminPasswordInput from "./AdminPasswordInput";
@@ -30,6 +31,7 @@ export default function AdminLoginForm() {
   );
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | undefined>();
+  const [logoutWarning, setLogoutWarning] = useState<string | null>(null);
   const [forgotOpen, setForgotOpen] = useState(false);
   const [email, setEmail] = useState(
     () =>
@@ -37,6 +39,13 @@ export default function AdminLoginForm() {
         localStorage.getItem("doot-admin-remember-email")) ||
       "",
   );
+
+  useEffect(() => {
+    const warning = consumeAdminLogoutWarning();
+    if (!warning) return;
+    const timeoutId = window.setTimeout(() => setLogoutWarning(warning), 0);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -149,6 +158,15 @@ export default function AdminLoginForm() {
             Forgot password?
           </button>
         </div>
+
+        {logoutWarning && (
+          <p
+            className="rounded-lg border border-border bg-surface/60 px-3 py-2 text-small text-foreground"
+            role="alert"
+          >
+            {logoutWarning}
+          </p>
+        )}
 
         {formError && (
           <p

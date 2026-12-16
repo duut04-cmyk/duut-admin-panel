@@ -1,8 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
-import { chromium, type FullConfig } from "@playwright/test";
+import { chromium, request, type FullConfig } from "@playwright/test";
+import {
+  AUTH_CACHE_DEFAULT_MIN_REMAINING_MS,
+  authStateHasFreshAccessToken,
+  writeAuthStorageStateAtomic,
+  withAuthCacheLock,
+} from "./auth-cache";
 
 const AUTH_FILE = path.join(__dirname, ".auth", "admin.json");
+const AUTH_LOCK_FILE = `${AUTH_FILE}.lock`;
 
 function loadEnvLocal(): { ADMIN_EMAIL: string; ADMIN_PASSWORD: string } {
   const envPath = path.join(__dirname, "..", ".env.local");
@@ -36,47 +43,88 @@ async function performLogin(
   env: { ADMIN_EMAIL: string; ADMIN_PASSWORD: string },
 ) {
   const browser = await chromium.launch();
-  const context = await browser.newContext({ baseURL });
-  const page = await context.newPage();
-  await page.goto("/login");
-  await page.getByLabel("Email address").fill(env.ADMIN_EMAIL);
-  await page.locator('input[name="password"]').fill(env.ADMIN_PASSWORD);
-  const signIn = page.getByRole("button", { name: "Sign in" });
+  try {
+    const context = await browser.newContext({ baseURL });
+    const page = await context.newPage();
+    await page.goto("/login");
+    await page.getByLabel("Email address").fill(env.ADMIN_EMAIL);
+    await page.locator('input[name="password"]').fill(env.ADMIN_PASSWORD);
+    const signIn = page.getByRole("button", { name: "Sign in" });
 
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const loginResponse = page.waitForResponse((response) =>
-      response.url().includes("/api/auth/login"),
-    );
-    await signIn.click();
-    const response = await loginResponse;
-    if (response.status() === 429) {
-      await page.waitForTimeout(10_000 * (attempt + 1));
-      continue;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const loginResponse = page.waitForResponse((response) =>
+        response.url().includes("/api/auth/login"),
+      );
+      await signIn.click();
+      const response = await loginResponse;
+      if (response.status() === 429) {
+        await page.waitForTimeout(10_000 * (attempt + 1));
+        continue;
+      }
+      if (response.status() !== 200) {
+        throw new Error(`Login failed with status ${response.status()}.`);
+      }
+      await page.waitForURL(/\/overview/, { timeout: 60_000 });
+      const state = await context.storageState();
+      writeAuthStorageStateAtomic(AUTH_FILE, state);
+      return;
     }
-    if (response.status() !== 200) {
-      await browser.close();
-      throw new Error(`Login failed with status ${response.status()}.`);
-    }
-    await page.waitForURL(/\/overview/, { timeout: 60_000 });
-    fs.mkdirSync(path.dirname(AUTH_FILE), { recursive: true });
-    await context.storageState({ path: AUTH_FILE });
+    throw new Error("Login rate-limited (429) after retries.");
+  } finally {
     await browser.close();
-    return;
   }
-  await browser.close();
-  throw new Error("Login rate-limited (429) after retries.");
+}
+
+async function cachedStateIsValid(baseURL: string): Promise<boolean> {
+  if (
+    !authStateHasFreshAccessToken({
+      filePath: AUTH_FILE,
+      minRemainingMs: AUTH_CACHE_DEFAULT_MIN_REMAINING_MS,
+    })
+  ) {
+    return false;
+  }
+
+  const api = await request.newContext({
+    baseURL,
+    storageState: AUTH_FILE,
+  });
+  try {
+    const response = await api.get("/api/auth/me");
+    if (!response.ok()) {
+      return false;
+    }
+    const body = (await response.json().catch(() => null)) as {
+      success?: boolean;
+      data?: { role?: string };
+    } | null;
+    if (body?.success !== true || body?.data?.role !== "ADMIN") {
+      return false;
+    }
+    // Persist any rotated cookies returned by the BFF refresh flow so parallel
+    // test contexts never load an already-consumed refresh token.
+    writeAuthStorageStateAtomic(AUTH_FILE, await api.storageState());
+    return true;
+  } catch {
+    return false;
+  } finally {
+    await api.dispose();
+  }
 }
 
 export default async function globalSetup(config: FullConfig) {
-  const baseURL = config.projects[0]?.use?.baseURL ?? "http://localhost:3000";
+  const baseURL = String(
+    config.projects[0]?.use?.baseURL ?? "http://localhost:3000",
+  );
   const env = loadEnvLocal();
-  if (fs.existsSync(AUTH_FILE)) {
-    const ageMs = Date.now() - fs.statSync(AUTH_FILE).mtimeMs;
-    if (ageMs < 30 * 60 * 1000) {
+
+  await withAuthCacheLock(AUTH_LOCK_FILE, async () => {
+    if (await cachedStateIsValid(baseURL)) {
       return;
     }
-  }
-  await performLogin(String(baseURL), env);
+    fs.rmSync(AUTH_FILE, { force: true });
+    await performLogin(baseURL, env);
+  });
 }
 
 export { AUTH_FILE };

@@ -1,5 +1,18 @@
 import { NextResponse } from "next/server";
-import { proxyBackendJsonPatch, type ProxyBackendJsonDeps } from "./proxyBackendJson";
+import {
+  proxyBackendJsonGet,
+  proxyBackendJsonPatch,
+  type ProxyBackendJsonDeps,
+} from "./proxyBackendJson";
+import type { SettingsSnapshot } from "@/data/settingsTypes";
+
+export async function handleSettingsGet(deps?: ProxyBackendJsonDeps) {
+  return proxyBackendJsonGet<SettingsSnapshot>(
+    "/api/v1/admin/settings",
+    "Failed to load settings.",
+    deps,
+  );
+}
 
 type PatchRuntimePoliciesBody = {
   booking?: {

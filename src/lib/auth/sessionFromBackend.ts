@@ -1,5 +1,12 @@
 import type { NextResponse } from "next/server";
-import { ACCESS_TOKEN_COOKIE, clearAccessTokenCookieOptions } from "./cookies";
+import {
+  ACCESS_TOKEN_COOKIE,
+  REFRESH_TOKEN_COOKIE,
+  accessTokenCookieOptions,
+  clearAccessTokenCookieOptions,
+  clearRefreshTokenCookieOptions,
+  refreshTokenCookieOptions,
+} from "./cookies";
 
 /** Backend `error.code` values that mean the bearer session is no longer valid. */
 export const SESSION_INVALID_BACKEND_ERROR_CODES = new Set([
@@ -11,6 +18,12 @@ export const SESSION_INVALID_BACKEND_ERROR_CODES = new Set([
 export type BackendErrorEnvelope = {
   success?: boolean;
   error?: { message?: string; code?: string };
+};
+
+export type AdminSessionTokens = {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
 };
 
 /**
@@ -33,4 +46,21 @@ export function shouldClearAdminSessionOnBackendResponse(
 
 export function applyClearAdminSessionCookie(response: NextResponse): void {
   response.cookies.set(ACCESS_TOKEN_COOKIE, "", clearAccessTokenCookieOptions());
+  response.cookies.set(REFRESH_TOKEN_COOKIE, "", clearRefreshTokenCookieOptions());
+}
+
+export function applyAdminSessionCookies(
+  response: NextResponse,
+  tokens: AdminSessionTokens,
+): void {
+  response.cookies.set(
+    ACCESS_TOKEN_COOKIE,
+    tokens.accessToken,
+    accessTokenCookieOptions(tokens.expiresIn),
+  );
+  response.cookies.set(
+    REFRESH_TOKEN_COOKIE,
+    tokens.refreshToken,
+    refreshTokenCookieOptions(),
+  );
 }

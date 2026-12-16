@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
 import { backendFetch, parseBackendJson } from "../backendClient";
 import {
+  applyAdminSessionCookies,
   applyClearAdminSessionCookie,
   shouldClearAdminSessionOnBackendResponse,
+  type AdminSessionTokens,
   type BackendErrorEnvelope,
 } from "../auth/sessionFromBackend";
+import {
+  refreshAdminSessionFromCookies,
+  type AdminRefreshOutcome,
+} from "../auth/adminRefresh";
 
 export type BackendJsonEnvelope<T = unknown> = BackendErrorEnvelope & {
   success: boolean;
@@ -16,105 +22,192 @@ type BackendFetchFn = typeof backendFetch;
 export type ProxyBackendJsonDeps = {
   fetch: BackendFetchFn;
   parse: typeof parseBackendJson;
+  refreshSession?: () => Promise<AdminRefreshOutcome>;
 };
 
 const defaultDeps: ProxyBackendJsonDeps = {
   fetch: backendFetch,
   parse: parseBackendJson,
+  refreshSession: refreshAdminSessionFromCookies,
 };
 
-function proxyErrorResponse(
-  response: Response,
-  data: BackendErrorEnvelope,
+export type BackendJsonRequestInit = {
+  method?: "GET" | "POST" | "PATCH" | "PUT";
+  body?: string;
+};
+
+export type BackendJsonFetchResult<T> = {
+  response: Response;
+  data: BackendJsonEnvelope<T>;
+  refreshed: AdminSessionTokens | null;
+  refreshUnavailable: boolean;
+};
+
+function callBackendFetch(
+  deps: ProxyBackendJsonDeps,
+  path: string,
+  init?: BackendJsonRequestInit,
+): Promise<Response> {
+  if (!init || Object.keys(init).length === 0) {
+    return deps.fetch(path);
+  }
+  return deps.fetch(path, init);
+}
+
+/**
+ * Executes a backend JSON request with at-most-one admin session refresh retry.
+ * Refresh only triggers on explicit invalid/expired access-token responses, and
+ * the retried operation uses the refreshed access token without mutating the
+ * original request body.
+ */
+export async function fetchBackendJson<T>(
+  path: string,
+  init: BackendJsonRequestInit = {},
+  deps: ProxyBackendJsonDeps = defaultDeps,
+): Promise<BackendJsonFetchResult<T>> {
+  let response = await callBackendFetch(deps, path, init);
+  let data = await deps.parse<BackendJsonEnvelope<T>>(response);
+  let refreshed: AdminSessionTokens | null = null;
+  let refreshUnavailable = false;
+
+  if (
+    shouldClearAdminSessionOnBackendResponse(response, data) &&
+    deps.refreshSession
+  ) {
+    const outcome = await deps.refreshSession();
+    if (outcome.status === "refreshed") {
+      refreshed = outcome.tokens;
+      response = await deps.fetch(path, {
+        ...init,
+        accessToken: outcome.tokens.accessToken,
+      });
+      data = await deps.parse<BackendJsonEnvelope<T>>(response);
+    } else if (outcome.status === "unavailable") {
+      refreshUnavailable = true;
+    }
+  }
+
+  return { response, data, refreshed, refreshUnavailable };
+}
+
+export function buildProxyErrorResponse<T>(
+  result: BackendJsonFetchResult<T>,
   fallbackMessage: string,
 ): NextResponse {
+  if (result.refreshUnavailable) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Unable to verify admin session right now. Please try again.",
+      },
+      { status: 503 },
+    );
+  }
   const res = NextResponse.json(
-    { success: false, error: data.error?.message ?? fallbackMessage },
-    { status: response.status || 500 },
+    { success: false, error: result.data.error?.message ?? fallbackMessage },
+    { status: result.response.status || 500 },
   );
-  if (shouldClearAdminSessionOnBackendResponse(response, data)) {
+  if (shouldClearAdminSessionOnBackendResponse(result.response, result.data)) {
     applyClearAdminSessionCookie(res);
+  } else if (result.refreshed) {
+    applyAdminSessionCookies(res, result.refreshed);
   }
   return res;
 }
 
-async function proxyBackendJson<T>(
-  response: Response,
-  data: BackendJsonEnvelope<T>,
-  fallbackMessage: string,
+export function buildProxySuccessResponse<T>(
+  result: BackendJsonFetchResult<T>,
+  payload: unknown,
   successStatus?: number,
-): Promise<NextResponse> {
-  if (!response.ok || !data.success) {
-    return proxyErrorResponse(response, data, fallbackMessage);
+): NextResponse {
+  const res =
+    successStatus !== undefined
+      ? NextResponse.json({ success: true, data: payload }, { status: successStatus })
+      : NextResponse.json({ success: true, data: payload });
+  if (result.refreshed) {
+    applyAdminSessionCookies(res, result.refreshed);
   }
-
-  if (successStatus !== undefined) {
-    return NextResponse.json(
-      { success: true, data: data.data },
-      { status: successStatus },
-    );
-  }
-  return NextResponse.json({ success: true, data: data.data });
+  return res;
 }
 
-export async function proxyBackendJsonGet<T>(
+async function proxyBackendJson<T, R = T>(
+  result: BackendJsonFetchResult<T>,
+  fallbackMessage: string,
+  successStatus?: number,
+  transform?: (data: T | undefined) => R,
+): Promise<NextResponse> {
+  if (!result.response.ok || !result.data.success) {
+    return buildProxyErrorResponse(result, fallbackMessage);
+  }
+  const payload = transform ? transform(result.data.data) : result.data.data;
+  return buildProxySuccessResponse(result, payload, successStatus);
+}
+
+export async function proxyBackendJsonGet<T, R = T>(
   path: string,
   fallbackMessage: string,
-  deps: ProxyBackendJsonDeps = defaultDeps,
+  deps?: ProxyBackendJsonDeps,
+  transform?: (data: T | undefined) => R,
 ): Promise<NextResponse> {
-  const response = await deps.fetch(path);
-  const data = await deps.parse<BackendJsonEnvelope<T>>(response);
-  return proxyBackendJson(response, data, fallbackMessage);
+  const result = await fetchBackendJson<T>(path, {}, deps);
+  return proxyBackendJson(result, fallbackMessage, undefined, transform);
 }
 
 export async function proxyBackendJsonPatch<T>(
   path: string,
   body: unknown,
   fallbackMessage: string,
-  deps: ProxyBackendJsonDeps = defaultDeps,
+  deps?: ProxyBackendJsonDeps,
 ): Promise<NextResponse> {
-  const response = await deps.fetch(path, {
-    method: "PATCH",
-    body: JSON.stringify(body),
-  });
-  const data = await deps.parse<BackendJsonEnvelope<T>>(response);
-  return proxyBackendJson(response, data, fallbackMessage);
+  const result = await fetchBackendJson<T>(
+    path,
+    { method: "PATCH", body: JSON.stringify(body) },
+    deps,
+  );
+  return proxyBackendJson(result, fallbackMessage);
 }
 
 export async function proxyBackendJsonPostNoBody<T>(
   path: string,
   fallbackMessage: string,
-  deps: ProxyBackendJsonDeps = defaultDeps,
+  deps?: ProxyBackendJsonDeps,
 ): Promise<NextResponse> {
-  const response = await deps.fetch(path, { method: "POST" });
-  const data = await deps.parse<BackendJsonEnvelope<T>>(response);
-  return proxyBackendJson(response, data, fallbackMessage, response.status || 200);
+  const result = await fetchBackendJson<T>(path, { method: "POST" }, deps);
+  return proxyBackendJson(
+    result,
+    fallbackMessage,
+    result.response.status || 200,
+  );
 }
 
 export async function proxyBackendJsonPost<T>(
   path: string,
   body: unknown,
   fallbackMessage: string,
-  deps: ProxyBackendJsonDeps = defaultDeps,
+  deps?: ProxyBackendJsonDeps,
 ): Promise<NextResponse> {
-  const response = await deps.fetch(path, {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
-  const data = await deps.parse<BackendJsonEnvelope<T>>(response);
-  return proxyBackendJson(response, data, fallbackMessage, response.status || 201);
+  const result = await fetchBackendJson<T>(
+    path,
+    { method: "POST", body: JSON.stringify(body) },
+    deps,
+  );
+  return proxyBackendJson(
+    result,
+    fallbackMessage,
+    result.response.status || 201,
+  );
 }
 
 export async function proxyBackendJsonPut<T>(
   path: string,
   body: unknown,
   fallbackMessage: string,
-  deps: ProxyBackendJsonDeps = defaultDeps,
+  deps?: ProxyBackendJsonDeps,
 ): Promise<NextResponse> {
-  const response = await deps.fetch(path, {
-    method: "PUT",
-    body: JSON.stringify(body),
-  });
-  const data = await deps.parse<BackendJsonEnvelope<T>>(response);
-  return proxyBackendJson(response, data, fallbackMessage);
+  const result = await fetchBackendJson<T>(
+    path,
+    { method: "PUT", body: JSON.stringify(body) },
+    deps,
+  );
+  return proxyBackendJson(result, fallbackMessage);
 }

@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { evaluateProtectedApiRequest } from "@/lib/auth/apiRequestPolicy";
-import { ACCESS_TOKEN_COOKIE } from "@/lib/auth/constants";
+import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from "@/lib/auth/constants";
 import { isPublicPagePath } from "@/lib/auth/routes";
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
-  const hasSession = Boolean(token);
+  const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
+  const hasSession = Boolean(token || refreshToken);
 
   const apiDecision = evaluateProtectedApiRequest({
     pathname,

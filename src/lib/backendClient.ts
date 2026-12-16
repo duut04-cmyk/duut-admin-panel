@@ -1,7 +1,9 @@
 import { getAccessToken } from "./backendAuth";
 
-type BackendFetchOptions = Omit<RequestInit, "headers"> & {
+export type BackendFetchOptions = Omit<RequestInit, "headers"> & {
   headers?: Record<string, string>;
+  /** Internal: explicit access token used after a server-side refresh retry. */
+  accessToken?: string | null;
 };
 
 export function getBackendApiUrl(): string | null {
@@ -24,10 +26,11 @@ export async function backendFetch(
     );
   }
 
-  const token = await getAccessToken();
+  const { accessToken, ...fetchOptions } = options;
+  const token = accessToken !== undefined ? accessToken : await getAccessToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    ...options.headers,
+    ...fetchOptions.headers,
   };
 
   if (token) {
@@ -37,7 +40,7 @@ export async function backendFetch(
   const url = `${baseUrl.replace(/\/$/, "")}${path.startsWith("/") ? path : `/${path}`}`;
 
   return fetch(url, {
-    ...options,
+    ...fetchOptions,
     headers,
     cache: "no-store",
   });

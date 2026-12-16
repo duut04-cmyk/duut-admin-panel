@@ -2,13 +2,14 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import type { AdminAccount } from "@/data/settingsTypes";
+import type { AdminLogoutResult } from "@/auth/adminLogin";
 import { useAdminSession } from "@/lib/useAdminSession";
 
 type AdminSessionContextValue = {
   status: "authenticated";
   account: AdminAccount;
   reload: () => Promise<void>;
-  logout: () => Promise<void>;
+  logout: () => Promise<AdminLogoutResult>;
 };
 
 const AdminSessionContext = createContext<AdminSessionContextValue | null>(null);
