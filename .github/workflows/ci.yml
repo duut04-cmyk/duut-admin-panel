@@ -1,0 +1,79 @@
+name: Admin Panel CI
+
+on:
+  push:
+    branches: [control-panel]
+  pull_request:
+    branches: [control-panel]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-panel-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Admin panel checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HUSKY: "0"
+      # The backend repository's npm ci runs `prisma generate` (postinstall).
+      # These non-secret local placeholders satisfy Prisma CLI env references
+      # without connecting to a database.
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+      DIRECT_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+    steps:
+      - name: Check out admin-panel repository
+        uses: actions/checkout@v4
+        with:
+          path: admin-panel
+          persist-credentials: false
+
+      # Existing admin-panel `npm test` runs `npm --prefix ../backend test -- tests/admin-panel-`.
+      # Check both repositories out as sibling directories under GITHUB_WORKSPACE.
+      - name: Check out backend repository
+        uses: actions/checkout@v4
+        with:
+          repository: duut04-cmyk/doot-backend
+          ref: integration
+          path: backend
+          token: ${{ secrets.BACKEND_REPO_TOKEN }}
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            admin-panel/package-lock.json
+            backend/package-lock.json
+
+      - name: Install admin-panel dependencies
+        working-directory: admin-panel
+        run: npm ci
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: ESLint
+        working-directory: admin-panel
+        run: npm run lint
+
+      - name: Production build
+        working-directory: admin-panel
+        run: npm run build
+
+      # Build runs first so Next.js generates next-env.d.ts and .next/types in
+      # a clean checkout before the standalone TypeScript check.
+      - name: TypeScript typecheck
+        working-directory: admin-panel
+        run: npm run typecheck
+
+      - name: Admin panel test suite
+        working-directory: admin-panel
+        run: npm test
