@@ -4,6 +4,7 @@ import type {
   PatchRuntimePoliciesResult,
   SettingsSnapshot,
 } from "@/data/settingsTypes";
+import { adminApiFetch } from "@/lib/adminApiFetch";
 
 export type ApiResponse<T> = {
   success: boolean;
@@ -37,19 +38,19 @@ async function parseResponse<T>(response: Response): Promise<ApiResponse<T>> {
 }
 
 export async function fetchSettingsSnapshot(): Promise<ApiResponse<SettingsSnapshot>> {
-  const response = await fetch("/api/settings", { cache: "no-store" });
+  const response = await adminApiFetch("/api/settings", { cache: "no-store" });
   return parseResponse<SettingsSnapshot>(response);
 }
 
 export async function fetchAdminAccount(): Promise<ApiResponse<AdminAccount>> {
-  const response = await fetch("/api/auth/me", { cache: "no-store" });
+  const response = await adminApiFetch("/api/auth/me", { cache: "no-store" });
   return parseResponse<AdminAccount>(response);
 }
 
 export async function patchRuntimePolicies(
   body: PatchRuntimePoliciesRequestBody,
 ): Promise<ApiResponse<PatchRuntimePoliciesResult>> {
-  const response = await fetch("/api/settings/policies", {
+  const response = await adminApiFetch("/api/settings/policies", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),

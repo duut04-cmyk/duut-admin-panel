@@ -1,4 +1,5 @@
 import type { IntegrationsStatus } from "@/data/integrationTypes";
+import { adminApiFetch } from "@/lib/adminApiFetch";
 
 type ApiResponse<T> = {
   success: boolean;
@@ -29,6 +30,8 @@ async function parseResponse<T>(response: Response): Promise<ApiResponse<T>> {
 export async function fetchIntegrationsStatus(): Promise<
   ApiResponse<IntegrationsStatus>
 > {
-  const response = await fetch("/api/integrations/status", { cache: "no-store" });
+  const response = await adminApiFetch("/api/integrations/status", {
+    cache: "no-store",
+  });
   return parseResponse<IntegrationsStatus>(response);
 }

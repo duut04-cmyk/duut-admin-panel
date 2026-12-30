@@ -28,15 +28,15 @@ const axisTextClass =
   "font-sans text-[10px] font-normal leading-none text-foreground sm:text-small";
 
 function parseDateMs(isoDate: string): number {
-  return new Date(`${isoDate}T00:00:00`).getTime();
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!match) {
+    return new Date(`${isoDate}T00:00:00Z`).getTime();
+  }
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
 }
 
-function msToLocalIsoDate(ms: number): string {
-  const date = new Date(ms);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+function msToIsoDate(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
 }
 
 function buildXAxisTicks(
@@ -45,7 +45,7 @@ function buildXAxisTicks(
 ): { ms: number; label: string }[] {
   const ticks: { ms: number; label: string }[] = [];
   for (let ms = chartStartMs; ms <= chartEndMs; ms += X_TICK_INTERVAL_DAYS * DAY_MS) {
-    ticks.push({ ms, label: formatDecisionChartDate(msToLocalIsoDate(ms)) });
+    ticks.push({ ms, label: formatDecisionChartDate(msToIsoDate(ms)) });
   }
   return ticks;
 }

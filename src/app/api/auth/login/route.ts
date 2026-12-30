@@ -3,13 +3,14 @@
  */
 
 import { NextResponse } from "next/server";
-import { accessTokenCookieOptions, ACCESS_TOKEN_COOKIE } from "@/lib/backendAuth";
+import { applyAdminSessionCookies } from "@/lib/auth/sessionFromBackend";
 import { getBackendApiUrl } from "@/lib/backendClient";
 
 type BackendLoginResponse = {
   success: boolean;
   data?: {
     accessToken: string;
+    refreshToken: string;
     expiresIn: number;
     user?: { role?: string };
   };
@@ -76,7 +77,12 @@ export async function POST(request: Request) {
 
   const data = (await response.json()) as BackendLoginResponse;
 
-  if (!response.ok || !data.success || !data.data?.accessToken) {
+  if (
+    !response.ok ||
+    !data.success ||
+    !data.data?.accessToken ||
+    !data.data.refreshToken
+  ) {
     return NextResponse.json(
       { success: false, error: data.error?.message ?? "Invalid email or password." },
       {
@@ -97,10 +103,10 @@ export async function POST(request: Request) {
   }
 
   const sessionResponse = NextResponse.json({ success: true });
-  sessionResponse.cookies.set(
-    ACCESS_TOKEN_COOKIE,
-    data.data.accessToken,
-    accessTokenCookieOptions(data.data.expiresIn),
-  );
+  applyAdminSessionCookies(sessionResponse, {
+    accessToken: data.data.accessToken,
+    refreshToken: data.data.refreshToken,
+    expiresIn: data.data.expiresIn,
+  });
   return sessionResponse;
 }

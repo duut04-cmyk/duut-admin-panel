@@ -5,6 +5,7 @@ import type {
   RecentDeliveryItem,
   ReportingSummary,
 } from "@/data/reportingTypes";
+import { adminApiFetch } from "@/lib/adminApiFetch";
 
 export type ApiResponse<T> = {
   success: boolean;
@@ -48,7 +49,7 @@ export async function fetchReportingSummary(input: {
   from: string;
   to: string;
 }): Promise<ApiResponse<ReportingSummary>> {
-  const response = await fetch(
+  const response = await adminApiFetch(
     `/api/reporting/summary${buildQuery({ from: input.from, to: input.to })}`,
     { cache: "no-store" },
   );
@@ -59,7 +60,7 @@ export async function fetchOrchestrationReporting(input: {
   from: string;
   to: string;
 }): Promise<ApiResponse<OrchestrationReporting>> {
-  const response = await fetch(
+  const response = await adminApiFetch(
     `/api/reporting/orchestration${buildQuery({ from: input.from, to: input.to })}`,
     { cache: "no-store" },
   );
@@ -71,7 +72,7 @@ export async function fetchRecentDeliveries(input: {
   to: string;
   limit?: number;
 }): Promise<ApiResponse<{ items: RecentDeliveryItem[] }>> {
-  const response = await fetch(
+  const response = await adminApiFetch(
     `/api/reporting/recent-deliveries${buildQuery({
       from: input.from,
       to: input.to,
@@ -86,7 +87,7 @@ export async function fetchRecentActivity(input?: {
   limit?: number;
   hours?: number;
 }): Promise<ApiResponse<{ hours: number; items: RecentActivityItem[] }>> {
-  const response = await fetch(
+  const response = await adminApiFetch(
     `/api/reporting/recent-activity${buildQuery({
       limit: input?.limit?.toString(),
       hours: input?.hours?.toString(),
@@ -101,7 +102,7 @@ export async function fetchFeedbackReporting(input: {
   to: string;
   recentLimit?: number;
 }): Promise<ApiResponse<FeedbackReporting>> {
-  const response = await fetch(
+  const response = await adminApiFetch(
     `/api/reporting/feedback${buildQuery({
       from: input.from,
       to: input.to,

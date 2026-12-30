@@ -6,6 +6,7 @@ import type {
   PaymentListResponse,
   RefundListResponse,
 } from "@/data/financeTypes";
+import { adminApiFetch } from "@/lib/adminApiFetch";
 
 export type ApiResponse<T> = {
   success: boolean;
@@ -49,7 +50,7 @@ export async function fetchPaymentSummary(input: {
   from: string;
   to: string;
 }): Promise<ApiResponse<FinanceSummary>> {
-  const response = await fetch(
+  const response = await adminApiFetch(
     `/api/payments/summary${buildQuery({ from: input.from, to: input.to })}`,
     { cache: "no-store" },
   );
@@ -64,7 +65,7 @@ export async function fetchPayments(input: {
   paidFrom?: string;
   paidTo?: string;
 }): Promise<ApiResponse<PaymentListResponse>> {
-  const response = await fetch(
+  const response = await adminApiFetch(
     `/api/payments${buildQuery({
       page: input.page?.toString() ?? "1",
       limit: input.limit?.toString() ?? "10",
@@ -81,7 +82,7 @@ export async function fetchPayments(input: {
 export async function fetchPaymentDetail(
   paymentId: string,
 ): Promise<ApiResponse<PaymentDetail>> {
-  const response = await fetch(`/api/payments/${encodeURIComponent(paymentId)}`, {
+  const response = await adminApiFetch(`/api/payments/${encodeURIComponent(paymentId)}`, {
     cache: "no-store",
   });
   return parseResponse<PaymentDetail>(response);
@@ -94,7 +95,7 @@ export async function fetchRefunds(input: {
   activityFrom?: string;
   activityTo?: string;
 }): Promise<ApiResponse<RefundListResponse>> {
-  const response = await fetch(
+  const response = await adminApiFetch(
     `/api/refunds${buildQuery({
       page: input.page?.toString() ?? "1",
       limit: input.limit?.toString() ?? "10",
@@ -112,7 +113,7 @@ export async function fetchFinanceTimeseries(input: {
   to: string;
   granularity?: "day" | "week" | "month";
 }): Promise<ApiResponse<FinanceTimeseries>> {
-  const response = await fetch(
+  const response = await adminApiFetch(
     `/api/finance/timeseries${buildQuery({
       from: input.from,
       to: input.to,
@@ -128,7 +129,7 @@ export async function fetchFinanceReconciliation(input?: {
   to?: string;
   limit?: number;
 }): Promise<ApiResponse<FinanceReconciliation>> {
-  const response = await fetch(
+  const response = await adminApiFetch(
     `/api/finance/reconciliation${buildQuery({
       from: input?.from,
       to: input?.to,

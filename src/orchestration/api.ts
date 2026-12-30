@@ -1,4 +1,5 @@
 import type { AdminOrchestrationPayload } from "@/data/orchestrationApiTypes";
+import { adminApiFetch } from "@/lib/adminApiFetch";
 
 type ApiResponse<T> = {
   success: boolean;
@@ -29,7 +30,7 @@ async function parseResponse<T>(response: Response): Promise<ApiResponse<T>> {
 export async function fetchOrchestration(
   deliveryId: string,
 ): Promise<ApiResponse<AdminOrchestrationPayload>> {
-  const response = await fetch(
+  const response = await adminApiFetch(
     `/api/deliveries/${encodeURIComponent(deliveryId)}/orchestration`,
     { cache: "no-store" },
   );

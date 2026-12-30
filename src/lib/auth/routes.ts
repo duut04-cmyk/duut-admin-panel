@@ -1,3 +1,5 @@
+import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from "./constants";
+
 const PUBLIC_PAGE_PATHS = new Set(["/", "/login"]);
 
 const PUBLIC_API_PREFIXES = ["/api/auth/login", "/api/auth/logout"] as const;
@@ -20,6 +22,9 @@ export function hasAdminSessionCookie(
   }
   return cookieHeader.split(";").some((part) => {
     const trimmed = part.trim();
-    return trimmed.startsWith("doot_admin_access_token=");
+    return (
+      trimmed.startsWith(`${ACCESS_TOKEN_COOKIE}=`) ||
+      trimmed.startsWith(`${REFRESH_TOKEN_COOKIE}=`)
+    );
   });
 }

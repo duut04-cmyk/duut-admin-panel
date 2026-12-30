@@ -18,6 +18,7 @@ export type AdminPageConfig = {
   mainClassName?: string;
   rightRail?: ReactNode;
   hideTopBar?: boolean;
+  hideGlobalSearch?: boolean;
 };
 
 const emptyConfig: AdminPageConfig = {};
@@ -66,6 +67,7 @@ export function AdminPage({
   mainClassName,
   rightRail,
   hideTopBar,
+  hideGlobalSearch,
 }: AdminPageProps) {
   const { setConfig } = useAdminPageConfig();
 
@@ -78,6 +80,7 @@ export function AdminPage({
       mainClassName,
       rightRail,
       hideTopBar,
+      hideGlobalSearch,
     });
     return () => setConfig(emptyConfig);
   }, [
@@ -89,6 +92,7 @@ export function AdminPage({
     mainClassName,
     rightRail,
     hideTopBar,
+    hideGlobalSearch,
   ]);
 
   return children;

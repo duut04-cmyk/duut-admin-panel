@@ -21,8 +21,11 @@ import {
   type ProxyBackendJsonDeps,
 } from "./proxyBackendJson";
 import type {
+  CreateProviderInput,
   CreateProviderServiceInput,
   CreateProviderVehicleInput,
+  ProviderDetail,
+  ProviderSummary,
   UpdateProviderInput,
   UpdateProviderStatusInput,
   UpdateProviderServiceInput,
@@ -45,6 +48,27 @@ function rejectInvalidSubResourceId(): NextResponse {
   return NextResponse.json(
     { success: false, error: INVALID_SUB_RESOURCE_ID_MESSAGE },
     { status: 400 },
+  );
+}
+
+export async function handleProvidersListGet(deps?: ProxyBackendJsonDeps) {
+  return proxyBackendJsonGet<ProviderSummary[]>(
+    "/api/v1/admin/providers",
+    "Failed to load providers.",
+    deps,
+    (data) => data ?? [],
+  );
+}
+
+export async function handleProvidersCreatePost(
+  body: CreateProviderInput,
+  deps?: ProxyBackendJsonDeps,
+) {
+  return proxyBackendJsonPost<ProviderDetail>(
+    "/api/v1/admin/providers",
+    body,
+    "Failed to create provider.",
+    deps,
   );
 }
 
