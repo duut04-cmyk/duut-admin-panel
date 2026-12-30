@@ -2,9 +2,13 @@ name: Admin Panel CI
 
 on:
   push:
-    branches: [control-panel]
+    branches:
+      - release/waitlist-2027
+      - waitlist-integration-2027
   pull_request:
-    branches: [control-panel]
+    branches:
+      - release/waitlist-2027
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,16 +19,11 @@ concurrency:
 
 jobs:
   ci:
-    name: Admin panel checks
+    name: Admin panel waitlist checks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       HUSKY: "0"
-      # The backend repository's npm ci runs `prisma generate` (postinstall).
-      # These non-secret local placeholders satisfy Prisma CLI env references
-      # without connecting to a database.
-      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
-      DIRECT_URL: postgresql://ci:ci@127.0.0.1:5432/ci
     steps:
       - name: Check out admin-panel repository
         uses: actions/checkout@v4
@@ -32,32 +31,15 @@ jobs:
           path: admin-panel
           persist-credentials: false
 
-      # Existing admin-panel `npm test` runs `npm --prefix ../backend test -- tests/admin-panel-`.
-      # Check both repositories out as sibling directories under GITHUB_WORKSPACE.
-      - name: Check out backend repository
-        uses: actions/checkout@v4
-        with:
-          repository: duut04-cmyk/doot-backend
-          ref: integration
-          path: backend
-          token: ${{ secrets.BACKEND_REPO_TOKEN }}
-          persist-credentials: false
-
-      - name: Set up Node.js 22
+      - name: Set up Node.js 22.23.5
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "22.23.5"
           cache: npm
-          cache-dependency-path: |
-            admin-panel/package-lock.json
-            backend/package-lock.json
+          cache-dependency-path: admin-panel/package-lock.json
 
-      - name: Install admin-panel dependencies
+      - name: Install dependencies reproducibly
         working-directory: admin-panel
-        run: npm ci
-
-      - name: Install backend dependencies
-        working-directory: backend
         run: npm ci
 
       - name: ESLint
@@ -68,12 +50,44 @@ jobs:
         working-directory: admin-panel
         run: npm run build
 
-      # Build runs first so Next.js generates next-env.d.ts and .next/types in
-      # a clean checkout before the standalone TypeScript check.
       - name: TypeScript typecheck
         working-directory: admin-panel
         run: npm run typecheck
 
-      - name: Admin panel test suite
+      - name: Test TypeScript typecheck
+        working-directory: admin-panel
+        run: npm run typecheck:tests
+
+      - name: Full admin panel test suite
         working-directory: admin-panel
         run: npm test
+
+      - name: Formatting check for tests and test configuration
+        working-directory: admin-panel
+        run: npx --no-install prettier --check tests vitest.config.mts tsconfig.test.json package.json
+
+      - name: Explicit waitlist administration and status contract checks
+        working-directory: admin-panel
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/vitest run \
+            tests/waitlist.api.test.ts \
+            tests/waitlist.bff.test.ts \
+            tests/waitlist.confirmation-retry.test.ts \
+            tests/waitlist.contract.test.ts \
+            tests/waitlist.delete-ui.test.ts \
+            tests/waitlist.detail-rendering.test.ts \
+            tests/waitlist.helpers.test.ts \
+            tests/waitlist.ist-time.test.ts \
+            tests/waitlist.policy.test.ts \
+            tests/waitlist.reconciliation-panel.test.ts \
+            tests/waitlist.recovery.test.ts \
+            tests/waitlist.reliability.test.ts \
+            tests/waitlist.response-validation.test.ts \
+            tests/waitlist.routes.test.ts \
+            tests/waitlist.ssr-policy-fallback.test.ts \
+            --reporter=verbose | tee /tmp/admin-waitlist-tests.log
+          if grep -Eqi '[0-9]+ skipped|skipped' /tmp/admin-waitlist-tests.log; then
+            echo "Admin waitlist contract test was skipped; release verification is incomplete." >&2
+            exit 1
+          fi
