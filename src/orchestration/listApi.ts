@@ -2,6 +2,7 @@ import type {
   ListOrchestrationsParams,
   PaginatedOrchestrations,
 } from "@/data/orchestrationListApiTypes";
+import { adminApiFetch } from "@/lib/adminApiFetch";
 
 type ApiResponse<T> = {
   success: boolean;
@@ -49,6 +50,8 @@ export async function fetchOrchestrations(
   params: ListOrchestrationsParams,
 ): Promise<ApiResponse<PaginatedOrchestrations>> {
   const query = buildQuery(params);
-  const response = await fetch(`/api/orchestrations?${query}`, { cache: "no-store" });
+  const response = await adminApiFetch(`/api/orchestrations?${query}`, {
+    cache: "no-store",
+  });
   return parseResponse<PaginatedOrchestrations>(response);
 }

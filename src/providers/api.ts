@@ -15,6 +15,7 @@ import type {
   UpsertProviderCredentialsResult,
 } from "@/data/providerTypes";
 import type { ReplaceProviderCapabilitiesBody } from "./providerCapabilities";
+import { adminApiFetch } from "@/lib/adminApiFetch";
 import type { ProviderConnectionTestResult } from "./providerConnectionDiagnostics";
 
 type ApiResponse<T> = {
@@ -44,19 +45,19 @@ async function parseResponse<T>(response: Response): Promise<ApiResponse<T>> {
 }
 
 export async function fetchProviders(): Promise<ApiResponse<ProviderSummary[]>> {
-  const response = await fetch("/api/providers", { cache: "no-store" });
+  const response = await adminApiFetch("/api/providers", { cache: "no-store" });
   return parseResponse<ProviderSummary[]>(response);
 }
 
 export async function fetchProvider(id: string): Promise<ApiResponse<ProviderDetail>> {
-  const response = await fetch(`/api/providers/${id}`, { cache: "no-store" });
+  const response = await adminApiFetch(`/api/providers/${encodeURIComponent(id)}`, { cache: "no-store" });
   return parseResponse<ProviderDetail>(response);
 }
 
 export async function createProvider(
   input: CreateProviderInput,
 ): Promise<ApiResponse<ProviderDetail>> {
-  const response = await fetch("/api/providers", {
+  const response = await adminApiFetch("/api/providers", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -68,7 +69,7 @@ export async function updateProvider(
   id: string,
   input: UpdateProviderInput,
 ): Promise<ApiResponse<ProviderDetail>> {
-  const response = await fetch(`/api/providers/${id}`, {
+  const response = await adminApiFetch(`/api/providers/${encodeURIComponent(id)}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -80,7 +81,7 @@ export async function updateProviderStatus(
   providerId: string,
   input: UpdateProviderStatusInput,
 ): Promise<ApiResponse<ProviderDetail>> {
-  const response = await fetch(`/api/providers/${providerId}/status`, {
+  const response = await adminApiFetch(`/api/providers/${encodeURIComponent(providerId)}/status`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -91,7 +92,7 @@ export async function updateProviderStatus(
 export async function testProviderConnection(
   providerId: string,
 ): Promise<ApiResponse<ProviderConnectionTestResult>> {
-  const response = await fetch(`/api/providers/${providerId}/test-connection`, {
+  const response = await adminApiFetch(`/api/providers/${encodeURIComponent(providerId)}/test-connection`, {
     method: "POST",
   });
   return parseResponse<ProviderConnectionTestResult>(response);
@@ -101,7 +102,7 @@ export async function upsertProviderCredentials(
   providerId: string,
   input: UpsertProviderCredentialsInput,
 ): Promise<ApiResponse<UpsertProviderCredentialsResult>> {
-  const response = await fetch(`/api/providers/${providerId}/credentials`, {
+  const response = await adminApiFetch(`/api/providers/${encodeURIComponent(providerId)}/credentials`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -114,7 +115,7 @@ export async function replaceProviderCapabilities(
   capabilities: ProviderCapability[],
 ): Promise<ApiResponse<ProviderDetail>> {
   const body: ReplaceProviderCapabilitiesBody = { capabilities };
-  const response = await fetch(`/api/providers/${id}/capabilities`, {
+  const response = await adminApiFetch(`/api/providers/${encodeURIComponent(id)}/capabilities`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -125,7 +126,7 @@ export async function replaceProviderCapabilities(
 export async function fetchProviderServices(
   providerId: string,
 ): Promise<ApiResponse<ProviderService[]>> {
-  const response = await fetch(`/api/providers/${providerId}/services`, {
+  const response = await adminApiFetch(`/api/providers/${encodeURIComponent(providerId)}/services`, {
     cache: "no-store",
   });
   return parseResponse<ProviderService[]>(response);
@@ -135,7 +136,7 @@ export async function createProviderService(
   providerId: string,
   input: CreateProviderServiceInput,
 ): Promise<ApiResponse<ProviderService>> {
-  const response = await fetch(`/api/providers/${providerId}/services`, {
+  const response = await adminApiFetch(`/api/providers/${encodeURIComponent(providerId)}/services`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -148,7 +149,7 @@ export async function updateProviderService(
   serviceId: string,
   input: UpdateProviderServiceInput,
 ): Promise<ApiResponse<ProviderService>> {
-  const response = await fetch(`/api/providers/${providerId}/services/${serviceId}`, {
+  const response = await adminApiFetch(`/api/providers/${encodeURIComponent(providerId)}/services/${encodeURIComponent(serviceId)}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -159,7 +160,7 @@ export async function updateProviderService(
 export async function fetchProviderVehicles(
   providerId: string,
 ): Promise<ApiResponse<ProviderVehicle[]>> {
-  const response = await fetch(`/api/providers/${providerId}/vehicles`, {
+  const response = await adminApiFetch(`/api/providers/${encodeURIComponent(providerId)}/vehicles`, {
     cache: "no-store",
   });
   return parseResponse<ProviderVehicle[]>(response);
@@ -169,7 +170,7 @@ export async function createProviderVehicle(
   providerId: string,
   input: CreateProviderVehicleInput,
 ): Promise<ApiResponse<ProviderVehicle>> {
-  const response = await fetch(`/api/providers/${providerId}/vehicles`, {
+  const response = await adminApiFetch(`/api/providers/${encodeURIComponent(providerId)}/vehicles`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -182,7 +183,7 @@ export async function updateProviderVehicle(
   vehicleId: string,
   input: UpdateProviderVehicleInput,
 ): Promise<ApiResponse<ProviderVehicle>> {
-  const response = await fetch(`/api/providers/${providerId}/vehicles/${vehicleId}`, {
+  const response = await adminApiFetch(`/api/providers/${encodeURIComponent(providerId)}/vehicles/${encodeURIComponent(vehicleId)}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),

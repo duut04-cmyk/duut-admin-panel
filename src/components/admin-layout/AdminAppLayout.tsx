@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { AdminSessionProvider } from "@/components/AdminSessionProvider";
+import {
+  AdminSessionProvider,
+  useAdminSessionContext,
+} from "@/components/AdminSessionProvider";
+import AdminServiceUnavailable from "@/components/AdminServiceUnavailable";
 import AdminHeader from "@/components/AdminHeader";
 import AdminSidebar from "@/components/AdminSidebar";
 import AdminTopBar from "@/components/AdminTopBar";
@@ -13,6 +17,7 @@ import { AdminPageConfigProvider, useAdminPageConfig } from "./AdminPageConfigCo
 
 function AdminAppChrome({ children }: { children: ReactNode }) {
   const { config } = useAdminPageConfig();
+  const session = useAdminSessionContext();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const onMenuClick = () => setSidebarOpen(true);
 
@@ -23,7 +28,12 @@ function AdminAppChrome({ children }: { children: ReactNode }) {
     <div className="min-h-screen overflow-x-hidden bg-background">
       <AdminSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className={`flex min-h-screen min-w-0 flex-col ${ADMIN_SHELL_MAIN_OFFSET}`}>
-        {!config.hideTopBar && <AdminTopBar onMenuClick={onMenuClick} />}
+        {!config.hideTopBar && (
+          <AdminTopBar
+            onMenuClick={onMenuClick}
+            hideGlobalSearch={config.hideGlobalSearch}
+          />
+        )}
         <div className="flex min-h-0 flex-1">
           <div className="flex min-w-0 flex-1 flex-col">
             {config.customHeader}
@@ -35,7 +45,15 @@ function AdminAppChrome({ children }: { children: ReactNode }) {
               />
             )}
             <main className={`flex-1 bg-background ${config.mainClassName ?? ""}`}>
-              {children}
+              {session.status === "unavailable" ? (
+                <AdminServiceUnavailable
+                  failure={session.failure}
+                  onRetry={() => void session.retry()}
+                  retrying={session.retrying}
+                />
+              ) : (
+                children
+              )}
             </main>
           </div>
           {config.rightRail && (

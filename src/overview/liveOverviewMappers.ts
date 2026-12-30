@@ -11,12 +11,7 @@ import {
   formatDecisionChartDate,
   trendFromChangePercent,
 } from "@/overview/reportingUi";
-
-function reportingWindowEndDate(toExclusive: string): string {
-  const end = new Date(toExclusive);
-  end.setUTCDate(end.getUTCDate() - 1);
-  return end.toISOString().slice(0, 10);
-}
+import { reportingWindowInclusiveIstDates } from "@/lib/reportingDateRange";
 
 /** Period trend line from summary (prior vs current average duration). */
 export function mapSummaryToDecisionSpeedChartPoints(
@@ -28,8 +23,10 @@ export function mapSummaryToDecisionSpeedChartPoints(
   if (averageMs == null) return [];
 
   const trend = trends.averageOrchestrationDurationMs;
-  const fromDate = window.from.slice(0, 10);
-  const toDate = reportingWindowEndDate(window.toExclusive);
+  const { fromDate, toDate } = reportingWindowInclusiveIstDates({
+    from: window.from,
+    toExclusive: window.toExclusive,
+  });
   const previousMs = trend.previous > 0 ? trend.previous : averageMs;
 
   if (fromDate >= toDate) {

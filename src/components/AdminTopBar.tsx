@@ -11,9 +11,13 @@ import {
 
 type AdminTopBarProps = {
   onMenuClick?: () => void;
+  hideGlobalSearch?: boolean;
 };
 
-export default function AdminTopBar({ onMenuClick }: AdminTopBarProps) {
+export default function AdminTopBar({
+  onMenuClick,
+  hideGlobalSearch = false,
+}: AdminTopBarProps) {
   return (
     <header className="sticky top-0 z-30 shrink-0 bg-background">
       <div
@@ -28,17 +32,21 @@ export default function AdminTopBar({ onMenuClick }: AdminTopBarProps) {
               onClick={onMenuClick}
             />
           )}
-          <div className="hidden min-w-0 flex-1 xl:block">
-            <AdminGlobalSearch />
-          </div>
+          {!hideGlobalSearch && (
+            <div className="hidden min-w-0 flex-1 xl:block">
+              <AdminGlobalSearch />
+            </div>
+          )}
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
             <AdminNotificationsButton hasUnread />
             <AdminUserMenu />
           </div>
         </div>
-        <div className="w-full xl:hidden">
-          <AdminGlobalSearch className="max-w-none" />
-        </div>
+        {!hideGlobalSearch && (
+          <div className="w-full xl:hidden">
+            <AdminGlobalSearch className="max-w-none" />
+          </div>
+        )}
       </div>
     </header>
   );

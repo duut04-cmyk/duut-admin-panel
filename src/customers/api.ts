@@ -4,6 +4,7 @@ import type {
   PaginatedCustomers,
   UpdateCustomerInput,
 } from "@/data/customerTypes";
+import { adminApiFetch } from "@/lib/adminApiFetch";
 
 type ApiResponse<T> = {
   success: boolean;
@@ -47,14 +48,14 @@ function buildQuery(params: ListCustomersParams): string {
 export async function fetchCustomers(
   params: ListCustomersParams = {},
 ): Promise<ApiResponse<PaginatedCustomers>> {
-  const response = await fetch(`/api/customers${buildQuery(params)}`, {
+  const response = await adminApiFetch(`/api/customers${buildQuery(params)}`, {
     cache: "no-store",
   });
   return parseResponse<PaginatedCustomers>(response);
 }
 
 export async function fetchCustomer(id: string): Promise<ApiResponse<CustomerDetail>> {
-  const response = await fetch(`/api/customers/${id}`, { cache: "no-store" });
+  const response = await adminApiFetch(`/api/customers/${encodeURIComponent(id)}`, { cache: "no-store" });
   return parseResponse<CustomerDetail>(response);
 }
 
@@ -62,7 +63,7 @@ export async function updateCustomer(
   id: string,
   input: UpdateCustomerInput,
 ): Promise<ApiResponse<CustomerDetail>> {
-  const response = await fetch(`/api/customers/${id}`, {
+  const response = await adminApiFetch(`/api/customers/${encodeURIComponent(id)}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),

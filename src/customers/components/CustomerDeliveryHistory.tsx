@@ -11,7 +11,6 @@ import CustomerDeliveryRoute from "./CustomerDeliveryRoute";
 import { formatCustomerDate } from "./utils";
 
 const PAGE_SIZE = 10;
-
 type CustomerDeliveryHistoryProps = {
   deliveries: CustomerDeliverySummary[];
 };

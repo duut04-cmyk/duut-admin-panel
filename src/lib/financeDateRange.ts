@@ -24,24 +24,37 @@ function getZonedParts(date: Date, timeZone: string): ZonedParts {
 }
 
 function getTimeZoneOffsetMinutes(date: Date, timeZone: string): number {
-  const formatter = new Intl.DateTimeFormat("en-GB", {
+  const formatter = new Intl.DateTimeFormat("en-US", {
     timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
-    hour12: false,
+    second: "2-digit",
+    hourCycle: "h23",
   });
   const parts = formatter.formatToParts(date);
-  const hour = Number(parts.find((part) => part.type === "hour")?.value);
-  const minute = Number(parts.find((part) => part.type === "minute")?.value);
-  const asUtcMinutes = date.getUTCHours() * 60 + date.getUTCMinutes();
-  const zonedMinutes = hour * 60 + minute;
-  return zonedMinutes - asUtcMinutes;
+  const part = (type: string) =>
+    Number(parts.find((item) => item.type === type)?.value);
+  const zonedAsUtcMs = Date.UTC(
+    part("year"),
+    part("month") - 1,
+    part("day"),
+    part("hour"),
+    part("minute"),
+    part("second"),
+  );
+  const dateSecondsMs = Math.floor(date.getTime() / 1000) * 1000;
+  return Math.round((zonedAsUtcMs - dateSecondsMs) / 60_000);
 }
 
 export function zonedMidnightToUtcIso(parts: ZonedParts, timeZone: string): string {
   const utcGuess = Date.UTC(parts.year, parts.month - 1, parts.day, 0, 0, 0);
-  const offsetMinutes = getTimeZoneOffsetMinutes(new Date(utcGuess), timeZone);
-  return new Date(utcGuess - offsetMinutes * 60_000).toISOString();
+  const firstOffset = getTimeZoneOffsetMinutes(new Date(utcGuess), timeZone);
+  const firstCandidate = utcGuess - firstOffset * 60_000;
+  const secondOffset = getTimeZoneOffsetMinutes(new Date(firstCandidate), timeZone);
+  return new Date(utcGuess - secondOffset * 60_000).toISOString();
 }
 
 function parseYmd(value: string): ZonedParts | null {
