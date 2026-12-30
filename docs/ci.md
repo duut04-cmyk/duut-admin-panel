@@ -1,61 +1,47 @@
-# Admin Panel CI
+# Admin-panel CI and local test workflow
 
-Workflow: `.github/workflows/ci.yml` (runs on pull requests and pushes to `control-panel`).
+The Admin-panel repository runs its own complete Vitest suite through `npm test`.
+Tests and configuration are self-contained in this repository; no sibling
+backend checkout or `/tmp/opencode` harness is required.
 
-The existing admin test command delegates to backend Vitest tests:
+## Local commands
 
 ```bash
+cd admin-panel
+npm ci
+npm run typecheck
+npm run typecheck:tests
 npm test
-# expands to: npm --prefix ../backend test -- tests/admin-panel-
+npm run lint
+npm run build
 ```
 
-Because the backend and admin-panel repositories are separate, the admin-panel
-workflow checks both repositories out as siblings under `$GITHUB_WORKSPACE`:
+`npm test` runs all repository test files:
 
-```text
-$GITHUB_WORKSPACE/
-├── admin-panel/   (this repository)
-└── backend/       (duut04-cmyk/doot-backend, ref integration)
-```
+- `tests/waitlist.*.test.ts`, `tests/bff-proxy-errors.test.ts` and the added
+  response-validation/environment tests for the Waitlist admin implementation.
+- `tests/admin-panel-*.test.ts`, the existing Admin regression suite.
 
-That preserves the existing `../backend` relative path used by `npm test`; no
-application scripts or lockfiles are changed.
+## Test configuration
 
-## Required manual secret configuration
+- `vitest.config.mts` sets the `@` alias to `./src`, Node test environment, and
+  the `tests/**/*.test.ts` include pattern.
+- `tsconfig.test.json` extends the application `tsconfig.json` for test
+  typechecking via `npm run typecheck:tests`, enabling `allowImportingTsExtensions`
+  for the repository's explicit `.ts`/`.tsx` test imports.
+- `vitest` is a direct devDependency pinned to the version compatible with the
+  existing Admin test suite and Node 22.
 
-The backend repository is separate and may be private. The default
-`GITHUB_TOKEN` is scoped to the admin-panel repository and must not be assumed
-to have access to `duut04-cmyk/doot-backend`.
+## CI workflow
 
-Configure this repository secret manually in GitHub:
+`.github/workflows/ci.yml` installs only this repository from its committed
+`package-lock.json`, then runs lint, default Turbopack production build,
+application typecheck, test typecheck, the complete Vitest suite, and Prettier
+checks for tests and test configuration. No backend sibling checkout or
+production secrets are required.
 
-- **Secret name:** `BACKEND_REPO_TOKEN`
-- **Type:** Fine-grained personal access token (or equivalent GitHub App token)
-- **Repository access:** only `duut04-cmyk/doot-backend`
-- **Minimum permission:** `Contents: Read-only` (metadata read is implicit)
-- **No write, actions, packages, or administration permissions are required**
+## Integration and E2E
 
-`actions/checkout` uses this token only for the backend checkout step, with
-`persist-credentials: false`. If the backend is intentionally public, a
-minimally scoped read token can still be supplied via the same secret path.
-
-The backend checkout is pinned to `ref: integration`. Update the workflow ref if
-the backend integration branch changes.
-
-## Fork pull request limitation
-
-GitHub does not expose repository secrets to workflows triggered by pull
-requests from forks. The admin-panel workflow requires `BACKEND_REPO_TOKEN` to
-check out the private backend repository, so fork pull requests cannot complete
-the cross-repository checkout unless an alternative authorized workflow is
-used. Do not expose `BACKEND_REPO_TOKEN` or other repository secrets to
-untrusted fork code; private cross-repository CI requires same-repository pull
-requests or a repository policy that prevents fork pull requests.
-
-Do not configure production credentials. `DATABASE_URL` and `DIRECT_URL` in the
-workflow are non-secret localhost placeholders solely for Prisma CLI
-generate/validate during install; no database service is used, and
-`TEST_DATABASE_URL` is intentionally not configured.
-
-Playwright E2E (`npm run qa:e2e`) is intentionally excluded from default CI: it
-requires running applications, seeded admin credentials, and `.env.local`.
+`npm run qa:e2e` and the acceptance script still require running local
+applications, seeded admin credentials, and `.env.local`; they are not part of
+the unit/CI test command.
