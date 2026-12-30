@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-type ButtonVariant = "primary" | "secondary" | "ghost";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   children: ReactNode;
@@ -14,6 +14,8 @@ const variantClasses: Record<ButtonVariant, string> = {
     "border border-border bg-background text-foreground hover:bg-surface active:bg-surface/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground/30",
   ghost:
     "bg-transparent text-foreground hover:bg-surface active:bg-surface/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground/20",
+  danger:
+    "bg-red-600 text-white hover:bg-red-700 active:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600",
 };
 
 const baseClasses =

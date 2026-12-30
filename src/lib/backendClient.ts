@@ -11,6 +11,18 @@ export function getBackendApiUrl(): string | null {
   return url || null;
 }
 
+export const DEFAULT_BACKEND_REQUEST_TIMEOUT_MS = 15_000;
+
+export function getBackendRequestTimeoutMs(): number {
+  const raw = process.env.BACKEND_REQUEST_TIMEOUT_MS?.trim();
+  if (!raw) return DEFAULT_BACKEND_REQUEST_TIMEOUT_MS;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return DEFAULT_BACKEND_REQUEST_TIMEOUT_MS;
+  }
+  return Math.floor(parsed);
+}
+
 export async function backendFetch(
   path: string,
   options: BackendFetchOptions = {},
@@ -39,11 +51,29 @@ export async function backendFetch(
 
   const url = `${baseUrl.replace(/\/$/, "")}${path.startsWith("/") ? path : `/${path}`}`;
 
-  return fetch(url, {
-    ...fetchOptions,
-    headers,
-    cache: "no-store",
-  });
+  const controller = new AbortController();
+  const externalSignal = fetchOptions.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+  const timeoutId = setTimeout(() => controller.abort(), getBackendRequestTimeoutMs());
+
+  try {
+    return await fetch(url, {
+      ...fetchOptions,
+      headers,
+      cache: "no-store",
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeoutId);
+    externalSignal?.removeEventListener("abort", onExternalAbort);
+  }
 }
 
 export async function parseBackendJson<T>(response: Response): Promise<T> {

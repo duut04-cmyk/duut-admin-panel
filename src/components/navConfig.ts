@@ -8,7 +8,9 @@ import {
   PaymentsNavIcon,
   ReportsNavIcon,
   SettingsNavIcon,
+  WaitlistNavIcon,
 } from "./icons/navIcons";
+import { WAITLIST_PATH } from "@/waitlist/paths";
 
 export type NavItem = {
   label: string;
@@ -29,7 +31,13 @@ export const navGroups: NavGroup[] = [
       { label: "Deliveries", href: "/deliveries", icon: DeliveriesNavIcon },
       { label: "Providers", href: "/providers", icon: ProvidersNavIcon },
       { label: "Customers", href: "/customers", icon: CustomersNavIcon },
+      { label: "Waitlist", href: WAITLIST_PATH, icon: WaitlistNavIcon },
       { label: "Payments", href: "/payments", icon: PaymentsNavIcon },
+      {
+        label: "Provider cost",
+        href: "/provider-cost-review",
+        icon: PaymentsNavIcon,
+      },
       { label: "Reports", href: "/reports", icon: ReportsNavIcon },
     ],
   },

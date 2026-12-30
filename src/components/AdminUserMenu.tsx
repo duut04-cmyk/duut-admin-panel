@@ -22,10 +22,7 @@ function ChevronDownIcon() {
 export default function AdminUserMenu() {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { account, logout } = useAdminSessionContext();
-  const name = account.name;
-  const email = account.email;
-  const initials = getInitials(account.name);
+  const session = useAdminSessionContext();
 
   useEffect(() => {
     if (!open) return;
@@ -37,6 +34,64 @@ export default function AdminUserMenu() {
     document.addEventListener("mousedown", handlePointerDown);
     return () => document.removeEventListener("mousedown", handlePointerDown);
   }, [open]);
+
+  if (session.status !== "authenticated") {
+    const signOut = () => {
+      setOpen(false);
+      void session.logout();
+    };
+    return (
+      <div ref={containerRef} className="relative">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-haspopup="menu"
+          aria-label="Session unavailable menu"
+          onClick={() => setOpen((current) => !current)}
+          className="inline-flex cursor-pointer items-center gap-2 rounded-control border border-border bg-background py-1.5 pl-2 pr-2.5 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <span
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface text-caption font-bold text-muted-foreground"
+            aria-hidden="true"
+          >
+            !
+          </span>
+          <span className="hidden text-small font-medium text-foreground sm:inline">
+            Session unavailable
+          </span>
+          <ChevronDownIcon />
+        </button>
+        {open && (
+          <div
+            role="menu"
+            className="absolute right-0 top-full z-40 mt-2 w-64 rounded-card border border-border bg-background py-1 shadow-md"
+          >
+            <div className="border-b border-border px-4 py-3">
+              <p className="text-small font-semibold text-foreground">
+                Admin service unavailable
+              </p>
+              <p className="mt-0.5 text-caption text-muted-foreground">
+                Your session is preserved. Retry from the page to restore access.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="menuitem"
+              className="flex w-full cursor-pointer px-4 py-2.5 text-left text-small text-foreground transition-colors hover:bg-surface"
+              onClick={signOut}
+            >
+              Sign out
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const { account, logout } = session;
+  const name = account.name;
+  const email = account.email;
+  const initials = getInitials(account.name);
 
   return (
     <div ref={containerRef} className="relative">

@@ -1,9 +1,10 @@
 import type { AdminAccount } from "@/data/settingsTypes";
+import type { AdminSessionFetchOutcome } from "./adminSessionState";
 
 /** Share one in-flight /me across Strict Mode remounts and short remount windows. */
 export const ADMIN_SESSION_CACHE_MS = 2_000;
 
-let inFlightAccount: Promise<AdminAccount | null> | null = null;
+let inFlightAccount: Promise<AdminSessionFetchOutcome> | null = null;
 let cachedAccount: { at: number; account: AdminAccount | null } | null = null;
 
 export function clearAdminSessionCache(): void {
@@ -19,12 +20,12 @@ export function readCachedAdminAccount(
   return cachedAccount.account;
 }
 
-export function getInFlightAdminAccount(): Promise<AdminAccount | null> | null {
+export function getInFlightAdminAccount(): Promise<AdminSessionFetchOutcome> | null {
   return inFlightAccount;
 }
 
 export function setInFlightAdminAccount(
-  promise: Promise<AdminAccount | null> | null,
+  promise: Promise<AdminSessionFetchOutcome> | null,
 ): void {
   inFlightAccount = promise;
 }

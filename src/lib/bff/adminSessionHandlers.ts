@@ -15,14 +15,15 @@ type BackendMeEnvelope = {
   user: AdminAccount;
 };
 
+function withNoStore(response: NextResponse): NextResponse {
+  response.headers.set("Cache-Control", "no-store");
+  return response;
+}
+
 export async function handleAdminMeGet(deps?: ProxyBackendJsonDeps) {
-  const result = await fetchBackendJson<BackendMeEnvelope>(
-    "/api/v1/auth/me",
-    {},
-    deps,
-  );
+  const result = await fetchBackendJson<BackendMeEnvelope>("/api/v1/auth/me", {}, deps);
   if (!result.response.ok || !result.data.success || !result.data.data?.user) {
-    return buildProxyErrorResponse(result, "Failed to load account.");
+    return withNoStore(buildProxyErrorResponse(result, "Failed to load account."));
   }
   if (result.data.data.user.role !== "ADMIN") {
     const res = NextResponse.json(
@@ -34,7 +35,7 @@ export async function handleAdminMeGet(deps?: ProxyBackendJsonDeps) {
     } else {
       applyClearAdminSessionCookie(res);
     }
-    return res;
+    return withNoStore(res);
   }
-  return buildProxySuccessResponse(result, result.data.data.user);
+  return withNoStore(buildProxySuccessResponse(result, result.data.data.user));
 }

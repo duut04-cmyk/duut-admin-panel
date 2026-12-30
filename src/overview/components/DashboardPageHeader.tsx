@@ -19,7 +19,7 @@ export default function DashboardPageHeader({
   const { account } = useAdminSessionContext();
   const greeting = getTimeBasedGreeting(
     new Date(),
-    getAdminFirstName({ name: account.name, email: account.email }),
+    account ? getAdminFirstName({ name: account.name, email: account.email }) : "there",
   );
 
   return (

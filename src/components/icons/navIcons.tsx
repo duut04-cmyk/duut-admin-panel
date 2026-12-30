@@ -76,6 +76,20 @@ export function CustomersNavIcon({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
+export function WaitlistNavIcon({ className = "h-5 w-5" }: IconProps) {
+  return icon(
+    className,
+    <>
+      <path
+        d="M5 4h10v13l-5-2.5L5 17V4z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M7.5 8h5M7.5 11h3" strokeLinecap="round" />
+    </>,
+  );
+}
+
 export function PaymentsNavIcon({ className = "h-5 w-5" }: IconProps) {
   return icon(
     className,
