@@ -15,7 +15,7 @@ export type BackendDeliveryStatus =
   | "FAILED";
 
 export type BackendProviderBookingStatus =
-  "PENDING" | "BOOKING" | "BOOKED" | "FAILED" | "UNKNOWN";
+  "PENDING" | "BOOKING" | "BOOKED" | "FAILED" | "UNKNOWN" | "PENDING_COST" | "HOLD";
 
 export type DeliveryListItem = {
   id: string;
@@ -137,6 +137,17 @@ export type DeliveryHistoryDetail = {
     providerOrderId: string | null;
     quote: { amount: number; currency: string };
     bookedAt: string | null;
+    quotedAmount?: number | null;
+    bookedAmount?: number | null;
+    customerPayableAmount?: number | null;
+    absorptionDecision?: string | null;
+    providerCostVariance?: number | null;
+    absorbedAmount?: number | null;
+    providerCostSource?: string | null;
+    providerCostVerifiedAt?: string | null;
+    holdReason?: string | null;
+    assignedCourierName?: string | null;
+    awbCode?: string | null;
   } | null;
   cancellation: {
     id: string;

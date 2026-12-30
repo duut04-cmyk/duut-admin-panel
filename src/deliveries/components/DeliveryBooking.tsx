@@ -14,11 +14,20 @@ function shortId(value: string): string {
   return `${value.slice(0, 8)}…${value.slice(-4)}`;
 }
 
+function money(value: number | null | undefined, currency = "INR"): string {
+  if (value == null) return "—";
+  return `${currency} ${value.toFixed(2)}`;
+}
+
 export default function DeliveryBooking({
   booking,
   orchestration,
 }: DeliveryBookingProps) {
   const isFailed = booking.status === "FAILED";
+  const isHold = booking.status === "HOLD" || booking.absorptionDecision === "HOLD";
+  const isPendingCost =
+    booking.status === "PENDING_COST" ||
+    booking.absorptionDecision === "PENDING_CHARGE";
   const selected = orchestration?.selectedOption;
 
   return (
@@ -26,7 +35,13 @@ export default function DeliveryBooking({
       <AdminSectionHeader title="Booking" />
 
       <DeliveryDetailCard
-        className={`mt-3 space-y-2.5 p-4 text-small ${isFailed ? "ring-1 ring-red-200" : ""}`}
+        className={`mt-3 space-y-2.5 p-4 text-small ${
+          isFailed || isHold
+            ? "ring-1 ring-red-200"
+            : isPendingCost
+              ? "ring-1 ring-amber-200"
+              : ""
+        }`}
       >
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-muted-foreground">Provider</span>
@@ -40,11 +55,59 @@ export default function DeliveryBooking({
           <ProviderBookingStatusPill status={booking.status} />
         </div>
         <div className="flex items-baseline justify-between gap-3">
-          <span className="text-muted-foreground">Provider quote</span>
+          <span className="text-muted-foreground">Customer payable</span>
           <span className="tabular-nums font-medium">
-            {booking.quote.currency} {booking.quote.amount}
+            {money(
+              booking.customerPayableAmount ?? booking.quote.amount,
+              booking.quote.currency,
+            )}
           </span>
         </div>
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-muted-foreground">Provider quote</span>
+          <span className="tabular-nums font-medium">
+            {money(booking.quotedAmount)}
+          </span>
+        </div>
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-muted-foreground">Provider freight</span>
+          <span className="tabular-nums font-medium">
+            {money(booking.bookedAmount)}
+          </span>
+        </div>
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-muted-foreground">Variance</span>
+          <span className="tabular-nums font-medium">
+            {money(booking.providerCostVariance)}
+          </span>
+        </div>
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-muted-foreground">Absorbed</span>
+          <span className="tabular-nums font-medium">
+            {money(booking.absorbedAmount)}
+          </span>
+        </div>
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-muted-foreground">Absorption</span>
+          <span className="font-medium">{booking.absorptionDecision ?? "—"}</span>
+        </div>
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-muted-foreground">Cost source</span>
+          <span className="font-medium">{booking.providerCostSource ?? "—"}</span>
+        </div>
+        {booking.providerCostVerifiedAt ? (
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-muted-foreground">Cost verified</span>
+            <span className="font-medium">
+              {formatTimestamp(booking.providerCostVerifiedAt)}
+            </span>
+          </div>
+        ) : null}
+        {booking.holdReason ? (
+          <p className="border-t border-border/60 pt-2.5 text-caption text-red-700">
+            Hold: {booking.holdReason}
+          </p>
+        ) : null}
         {booking.bookedAt ? (
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-muted-foreground">Booked</span>
@@ -60,6 +123,20 @@ export default function DeliveryBooking({
             >
               {shortId(booking.providerOrderId)}
             </span>
+          </div>
+        ) : null}
+        {booking.awbCode ? (
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-muted-foreground">AWB</span>
+            <span className="font-mono text-caption font-medium">
+              {booking.awbCode}
+            </span>
+          </div>
+        ) : null}
+        {booking.assignedCourierName ? (
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-muted-foreground">Assigned courier</span>
+            <span className="font-medium">{booking.assignedCourierName}</span>
           </div>
         ) : null}
         {selected?.selectionReason ? (

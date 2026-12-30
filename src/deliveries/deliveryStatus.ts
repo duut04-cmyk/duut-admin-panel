@@ -82,6 +82,8 @@ const BOOKING_STATUS_LABELS: Record<BackendProviderBookingStatus, string> = {
   BOOKED: "Confirmed",
   FAILED: "Failed",
   UNKNOWN: "Unknown",
+  PENDING_COST: "Pending cost",
+  HOLD: "Hold",
 };
 
 export function providerBookingStatusLabel(status: string): string {
@@ -98,10 +100,12 @@ export function providerBookingStatusPillKey(
     case "BOOKED":
       return "confirmed";
     case "FAILED":
+    case "HOLD":
       return "failed";
     case "PENDING":
     case "BOOKING":
     case "UNKNOWN":
+    case "PENDING_COST":
     default:
       return "pending";
   }
