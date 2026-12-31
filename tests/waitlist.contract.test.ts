@@ -74,17 +74,13 @@ describe("admin-panel waitlist audience explanation and privacy", () => {
     expect(startModal).toContain("launch gate");
   });
 
-  it("keeps admin launch policy display copy explicit and IST-labeled", () => {
+  it("keeps admin launch policy display copy explicit and date-only for launch and cutoff", () => {
     expect(WAITLIST_ADMIN_COPY.launchDate).toBe("January 13, 2027");
-    expect(WAITLIST_ADMIN_COPY.launchDateTimeIst).toBe(
-      "January 13, 2027, 00:00:00 IST",
-    );
+    expect(WAITLIST_ADMIN_COPY.launchDateTimeIst).toBe("January 13, 2027");
     expect(WAITLIST_ADMIN_COPY.promotionPeriodIst).toBe(
       "January 13, 2027 through April 12, 2027 inclusive IST",
     );
-    expect(WAITLIST_ADMIN_COPY.cutoffDateTimeIst).toBe(
-      "January 12, 2027, 23:59:59 IST",
-    );
+    expect(WAITLIST_ADMIN_COPY.cutoffDateTimeIst).toBe("January 12, 2027");
     expect(WAITLIST_ADMIN_COPY.promotionFeePercent).toBe(5);
     expect(WAITLIST_ADMIN_COPY.regularPlatformFeeDefaultPercent).toBe(10);
     expect(WAITLIST_ADMIN_COPY.gstPercent).toBe(18);

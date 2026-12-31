@@ -125,11 +125,13 @@ export default function WaitlistRegistrationDetailCard({
               </span>
             </div>
           </DetailRow>
-          <DetailRow label="Delivery status">
-            {confirmationEmailDeliveryStatusLabel(
-              registration.confirmationEmailDeliveryStatus,
-            )}
-          </DetailRow>
+          {registration.confirmationEmailDeliveryStatus !== "UNKNOWN" ? (
+            <DetailRow label="Delivery status">
+              {confirmationEmailDeliveryStatusLabel(
+                registration.confirmationEmailDeliveryStatus,
+              )}
+            </DetailRow>
+          ) : null}
           <DetailRow label="Attempts">
             <span className="tabular-nums">
               {registration.confirmationEmailAttempts} /{" "}

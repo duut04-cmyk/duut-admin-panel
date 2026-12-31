@@ -107,6 +107,24 @@ describe("waitlist admin simplified page UI", () => {
     expect(html).toContain("Next");
   });
 
+  it("omits the untracked delivery status label while showing tracked statuses", () => {
+    const untracked = renderToStaticMarkup(
+      createElement(WaitlistRegistrationRow, { registration }),
+    );
+    expect(untracked).not.toContain("Delivery not tracked");
+
+    const tracked = renderToStaticMarkup(
+      createElement(WaitlistRegistrationRow, {
+        registration: {
+          ...registration,
+          confirmationEmailDeliveryStatus: "DELIVERED",
+        },
+      }),
+    );
+    expect(tracked).toContain("Delivered");
+    expect(tracked).not.toContain("Delivery not tracked");
+  });
+
   it("does not render delete when no handler is supplied and renders delete in detail header", () => {
     const withoutHandler = renderToStaticMarkup(
       createElement(WaitlistRegistrationRow, { registration }),

@@ -70,7 +70,7 @@ export default function CampaignActionConfirmModal({
                 <span className="font-semibold text-foreground">
                   registeredAt &lt;= {copy.cutoffDateTimeIst}
                 </span>{" "}
-                ({copy.cutoffDateTimeIst}, inclusive cutoff)
+                (inclusive cutoff)
               </li>
             </ul>
             <p>
