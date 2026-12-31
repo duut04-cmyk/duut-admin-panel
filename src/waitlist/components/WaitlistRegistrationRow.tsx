@@ -28,6 +28,8 @@ export default function WaitlistRegistrationRow({
   const href = waitlistRegistrationPath(registration.id);
   const deleteLabel = `Delete waitlist registration for ${registration.name}`;
   const canDelete = canDeleteWaitlistRegistration(registration);
+  const hasTrackedDeliveryStatus =
+    registration.confirmationEmailDeliveryStatus !== "UNKNOWN";
 
   if (variant === "card") {
     return (
@@ -64,11 +66,13 @@ export default function WaitlistRegistrationRow({
               <ConfirmationEmailStatusBadge
                 state={registration.confirmationEmailDisplayState}
               />
-              <span className="mt-1 block text-caption text-muted-foreground">
-                {confirmationEmailDeliveryStatusLabel(
-                  registration.confirmationEmailDeliveryStatus,
-                )}
-              </span>
+              {hasTrackedDeliveryStatus ? (
+                <span className="mt-1 block text-caption text-muted-foreground">
+                  {confirmationEmailDeliveryStatusLabel(
+                    registration.confirmationEmailDeliveryStatus,
+                  )}
+                </span>
+              ) : null}
             </dd>
           </div>
         </dl>
@@ -122,11 +126,13 @@ export default function WaitlistRegistrationRow({
           <ConfirmationEmailStatusBadge
             state={registration.confirmationEmailDisplayState}
           />
-          <span className="mt-1 block text-caption text-muted-foreground">
-            {confirmationEmailDeliveryStatusLabel(
-              registration.confirmationEmailDeliveryStatus,
-            )}
-          </span>
+          {hasTrackedDeliveryStatus ? (
+            <span className="mt-1 block text-caption text-muted-foreground">
+              {confirmationEmailDeliveryStatusLabel(
+                registration.confirmationEmailDeliveryStatus,
+              )}
+            </span>
+          ) : null}
         </div>
       </td>
       <td className="whitespace-nowrap px-4 py-3.5 text-right align-middle md:px-5">
