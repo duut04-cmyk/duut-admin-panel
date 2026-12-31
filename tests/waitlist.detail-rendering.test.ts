@@ -76,6 +76,7 @@ describe("admin-panel waitlist registration detail rendering", () => {
       expect(html).toContain(label);
       expect(html).toContain("Confirmation email");
       expect(html).toContain("Attempts");
+      expect(html).not.toContain("Delivery not tracked");
       expect(html).not.toContain("claimToken");
       expect(html).toContain("/ 5 maximum");
       if (status === "SENT") {

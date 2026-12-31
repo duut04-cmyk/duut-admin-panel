@@ -28,7 +28,7 @@ export default function CampaignAudienceNotice() {
             <code className="rounded bg-background px-1 py-0.5 text-caption text-foreground">
               registeredAt &lt;= {copy.cutoffDateTimeIst}
             </code>{" "}
-            ({copy.cutoffDateTimeIst}, inclusive)
+            (inclusive)
           </li>
         </ul>
         <p>
